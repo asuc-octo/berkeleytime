@@ -94,7 +94,7 @@
       },
       {
         "name": "workload",
-        "label": "Workload (pod choices)",
+        "label": "Workload (container panels)",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -185,7 +185,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Resource pressure is evidence to investigate, not proof of a cause. **Compose has no Kubernetes or node data.** Those panels should show Unknown / No data.\n\nEnvironment applies throughout; namespace/pod apply to application/container panels; workload narrows the available pod choices; service applies to backend process/API/cache panels; node applies to node panels. No limit configured is different from missing collection."
+        "content": "Resource pressure is evidence to investigate, not proof of a cause. **Compose has no Kubernetes or node data.** Those panels should show Unknown / No data.\n\nEnvironment applies throughout; namespace/pod apply to application/container panels; workload filters container charts and narrows the available pod choices; service applies to backend process/API/cache panels; node applies to node panels. No limit configured is different from missing collection."
       }
     },
     {
@@ -221,7 +221,7 @@
         "defaults": {
           "unit": "short",
           "noValue": "Unknown / No data",
-          "decimals": 2,
+          "decimals": 0,
           "color": {
             "mode": "palette-classic"
           },
@@ -239,7 +239,9 @@
             "lineWidth": 1,
             "fillOpacity": 8,
             "spanNulls": false
-          }
+          },
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
@@ -270,7 +272,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Heap/RSS measure the Node process, separately from container memory. Event-loop percentiles describe each export window; they are not percentiles over the entire selected time range. Service, namespace and pod filters apply here."
+        "content": "Heap/RSS measure the Node process, separately from container memory. Event-loop percentiles describe each export window; they are not percentiles over the entire selected time range. Service, namespace and pod filters apply here. Instance legends use the pod name when available, otherwise the host name. Redis and cache charts aggregate the selected instances."
       }
     },
     {
@@ -291,8 +293,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "process_memory_heap_used_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}",
-          "legendFormat": "heap {{service_name}} {{pod}}",
+          "expr": "label_replace(label_replace(process_memory_heap_used_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}, \"backend_instance\", \"$1\", \"host_name\", \"(.+)\"), \"backend_instance\", \"$1\", \"pod\", \"(.+)\")",
+          "legendFormat": "heap {{service_name}} {{backend_instance}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -303,8 +305,8 @@
         },
         {
           "refId": "B",
-          "expr": "process_memory_rss_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}",
-          "legendFormat": "RSS {{service_name}} {{pod}}",
+          "expr": "label_replace(label_replace(process_memory_rss_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}, \"backend_instance\", \"$1\", \"host_name\", \"(.+)\"), \"backend_instance\", \"$1\", \"pod\", \"(.+)\")",
+          "legendFormat": "RSS {{service_name}} {{backend_instance}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -373,8 +375,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "process_eventloop_lag_max_milliseconds{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}",
-          "legendFormat": "max {{pod}}",
+          "expr": "label_replace(label_replace(process_eventloop_lag_max_milliseconds{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}, \"backend_instance\", \"$1\", \"host_name\", \"(.+)\"), \"backend_instance\", \"$1\", \"pod\", \"(.+)\")",
+          "legendFormat": "max {{backend_instance}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -385,8 +387,8 @@
         },
         {
           "refId": "B",
-          "expr": "process_eventloop_lag_p99_milliseconds{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}",
-          "legendFormat": "p99 {{pod}}",
+          "expr": "label_replace(label_replace(process_eventloop_lag_p99_milliseconds{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}, \"backend_instance\", \"$1\", \"host_name\", \"(.+)\"), \"backend_instance\", \"$1\", \"pod\", \"(.+)\")",
+          "legendFormat": "p99 {{backend_instance}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -462,8 +464,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le,service_name,pod) (rate(graphql_operation_duration_milliseconds_bucket{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}[5m])))",
-          "legendFormat": "GraphQL p95 {{service_name}} {{pod}}",
+          "expr": "histogram_quantile(0.95, sum by (le,service_name,backend_instance) (label_replace(label_replace(rate(graphql_operation_duration_milliseconds_bucket{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=~\"$service\",pod=~\"$pod\"}[5m]), \"backend_instance\", \"$1\", \"host_name\", \"(.+)\"), \"backend_instance\", \"$1\", \"pod\", \"(.+)\")))",
+          "legendFormat": "GraphQL p95 {{service_name}} {{backend_instance}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -748,7 +750,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Unavailable in Compose. CPU is in cores (1 = one CPU core); memory is bytes. CPU limits can intentionally be absent; the backend has no CPU limit configured."
+        "content": "Unavailable in Compose. CPU is in cores (1 = one CPU core); memory is bytes. CPU limits can intentionally be absent; the backend has no CPU limit configured. Workload filtering requires the pod-owner recording rule and kube-state-metrics; All includes all mapped pods in the selected namespaces."
       }
     },
     {
@@ -769,7 +771,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "bt:container_cpu_cores:rate5m{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"}",
+          "expr": "(bt:container_cpu_cores:rate5m{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"}) and on (deployment_environment,namespace,pod) bt:pod_owner:info{deployment_environment=~\"$environment\",namespace=~\"$namespace\",workload=~\"$workload\",pod=~\"$pod\"}",
           "legendFormat": "{{pod}} / {{container}}",
           "datasource": {
             "type": "prometheus",
@@ -839,7 +841,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "bt:container_memory_working_set_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"}",
+          "expr": "(bt:container_memory_working_set_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"}) and on (deployment_environment,namespace,pod) bt:pod_owner:info{deployment_environment=~\"$environment\",namespace=~\"$namespace\",workload=~\"$workload\",pod=~\"$pod\"}",
           "legendFormat": "{{pod}} / {{container}}",
           "datasource": {
             "type": "prometheus",
@@ -909,7 +911,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "bt:container_memory_working_set_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"} / on (deployment_environment,namespace,pod,container) group_left() (bt:container_memory_limits{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"} > 0)",
+          "expr": "(bt:container_memory_working_set_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"} / on (deployment_environment,namespace,pod,container) group_left() (bt:container_memory_limits{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"} > 0)) and on (deployment_environment,namespace,pod) bt:pod_owner:info{deployment_environment=~\"$environment\",namespace=~\"$namespace\",workload=~\"$workload\",pod=~\"$pod\"}",
           "legendFormat": "{{pod}} / {{container}}",
           "datasource": {
             "type": "prometheus",
@@ -990,7 +992,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "bt:container_cpu_throttling:ratio5m{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"}",
+          "expr": "(bt:container_cpu_throttling:ratio5m{deployment_environment=~\"$environment\",namespace=~\"$namespace\",pod=~\"$pod\"}) and on (deployment_environment,namespace,pod) bt:pod_owner:info{deployment_environment=~\"$environment\",namespace=~\"$namespace\",workload=~\"$workload\",pod=~\"$pod\"}",
           "legendFormat": "{{pod}} / {{container}}",
           "datasource": {
             "type": "prometheus",
@@ -1178,7 +1180,7 @@
         "defaults": {
           "unit": "short",
           "noValue": "Unknown / No data",
-          "decimals": 2,
+          "decimals": 0,
           "color": {
             "mode": "palette-classic"
           },
@@ -1196,7 +1198,9 @@
             "lineWidth": 1,
             "fillOpacity": 8,
             "spanNulls": false
-          }
+          },
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
