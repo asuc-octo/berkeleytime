@@ -185,7 +185,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Resource pressure is evidence to investigate, not proof of a cause. **Compose has no Kubernetes, node, or PVC data.** Those panels should show Unknown / No data.\n\nEnvironment applies throughout; namespace/pod apply to application/container panels; workload narrows the available pod choices; service applies to backend process/API/cache panels; node applies to node panels. Dependencies have their own service identities. No limit configured is different from missing collection."
+        "content": "Resource pressure is evidence to investigate, not proof of a cause. **Compose has no Kubernetes or node data.** Those panels should show Unknown / No data.\n\nEnvironment applies throughout; namespace/pod apply to application/container panels; workload narrows the available pod choices; service applies to backend process/API/cache panels; node applies to node panels. No limit configured is different from missing collection."
       }
     },
     {
@@ -1052,7 +1052,7 @@
     {
       "id": 20,
       "type": "text",
-      "title": "Storage and nodes — Kubernetes only",
+      "title": "Nodes — Kubernetes only",
       "gridPos": {
         "x": 0,
         "y": 60,
@@ -1061,89 +1061,8 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Node data is cluster-level and ignores namespace/service/workload filters. In kind, nodes are Linux containers; these readings do not describe all macOS capacity. PVC metrics depend on storage-driver support; hostPath often supplies no volume statistics."
+        "content": "Node data is cluster-level and ignores namespace/service/workload filters. In kind, nodes are Linux containers; these readings do not describe all macOS capacity."
       }
-    },
-    {
-      "id": 22,
-      "type": "timeseries",
-      "title": "PVC free / capacity",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "What fraction of reported PVC capacity remains available? Divide only by positive capacity. Less than 15% for five minutes warrants investigating retention and growth; never infer PVC values from host filesystem values. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
-      "gridPos": {
-        "x": 0,
-        "y": 64,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_available_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\"}) / (max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\"}) > 0)",
-          "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": true,
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "noValue": "Unknown / No data",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 0.15
-              },
-              {
-                "color": "green",
-                "value": 0.25
-              }
-            ]
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": []
     },
     {
       "id": 23,
@@ -1155,7 +1074,7 @@
       },
       "description": "How much usable filesystem space remains on each Linux node? Excludes pseudo filesystems. This is node filesystem capacity, not PVC capacity. Investigate sustained free space below 15% and check the mount path. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
       "gridPos": {
-        "x": 12,
+        "x": 0,
         "y": 64,
         "w": 12,
         "h": 8
@@ -1236,8 +1155,8 @@
       },
       "description": "Is Kubernetes reporting memory, disk or PID pressure? Conditions come from kube-state-metrics and are cluster-level. Check affected nodes and scheduling events rather than attributing pressure to a specific service. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
       "gridPos": {
-        "x": 0,
-        "y": 72,
+        "x": 12,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -1306,7 +1225,7 @@
       },
       "description": "How much memory do the monitoring components use? Selects observability container names independently of workload and pod filters; namespace/environment still apply. Compare with limits before increasing retention or collection volume. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
       "gridPos": {
-        "x": 12,
+        "x": 0,
         "y": 72,
         "w": 12,
         "h": 8
@@ -1376,8 +1295,8 @@
       },
       "description": "How much CPU do monitoring components use? Selects stack container names independently of workload and pod filters. Compare scrape/query volume before changing intervals or retention. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
       "gridPos": {
-        "x": 0,
-        "y": 80,
+        "x": 12,
+        "y": 72,
         "w": 12,
         "h": 8
       },
@@ -1398,231 +1317,6 @@
       "fieldConfig": {
         "defaults": {
           "unit": "cores",
-          "noValue": "Unknown / No data",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 28,
-      "type": "text",
-      "title": "MongoDB and nginx — validated receivers required",
-      "gridPos": {
-        "x": 0,
-        "y": 88,
-        "w": 24,
-        "h": 4
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "Dependency panels use their own service identities and ignore backend service/workload/pod selections. In Kubernetes they honor namespace; node selection does not apply. Inspect Collector logs for collection errors before trusting an unchanged reading."
-      }
-    },
-    {
-      "id": 29,
-      "type": "timeseries",
-      "title": "MongoDB resident memory",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "What memory does MongoDB report? Server-reported resident memory is distinct from container working set. Check source availability and compare with container limits. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
-      "gridPos": {
-        "x": 0,
-        "y": 92,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "mongodb_memory_usage_bytes{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=\"mongodb\",type=\"resident\"}",
-          "legendFormat": "{{type}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": true,
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "noValue": "Unknown / No data",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 30,
-      "type": "timeseries",
-      "title": "MongoDB connections",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "Are database connections increasing? Gauges show active/current/available connection categories; do not add them together. Check connection pooling and request concurrency. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
-      "gridPos": {
-        "x": 12,
-        "y": 92,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "mongodb_connection_count{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=\"mongodb\"}",
-          "legendFormat": "{{type}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": true,
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "Unknown / No data",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 8,
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "links": []
-    },
-    {
-      "id": 32,
-      "type": "timeseries",
-      "title": "nginx requests per second",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "How much traffic reaches nginx? Counter rate covers five minutes and may include internal status scraping. Compare with application request rates and readiness. Source: Prometheus. Collection/export delay: approximately 15–60 seconds; five-minute rates need traffic and multiple samples.",
-      "gridPos": {
-        "x": 0,
-        "y": 100,
-        "w": 12,
-        "h": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "rate(nginx_requests_total{deployment_environment=~\"$environment\",namespace=~\"$namespace\",service_name=\"nginx\"}[5m])",
-          "legendFormat": "nginx requests/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": true,
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
           "noValue": "Unknown / No data",
           "decimals": 2,
           "color": {
