@@ -1,11 +1,7 @@
 {
   "uid": "bt-workloads",
   "title": "Berkeleytime Kubernetes workloads",
-  "tags": [
-    "berkeleytime",
-    "kubernetes",
-    "workloads"
-  ],
+  "tags": ["berkeleytime", "kubernetes", "workloads"],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
