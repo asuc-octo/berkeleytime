@@ -25,6 +25,7 @@ data:
 
       {{- if .Values.kubeStateMetrics.enabled }}
       - job_name: "kube-state-metrics"
+        scrape_interval: 1m
         sample_limit: {{ .Values.prometheus.sampleLimit }}
         static_configs:
           - targets: ["{{ .Values.kubeStateMetrics.serviceName }}:{{ .Values.kubeStateMetrics.port }}"]
