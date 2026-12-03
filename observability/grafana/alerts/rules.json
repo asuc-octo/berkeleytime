@@ -1,0 +1,418 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "bt-resources-1m",
+      "folder": "Berkeleytime test alerts",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "bt-target-unreachable",
+          "title": "Monitoring target unreachable",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "(1 - up{deployment_environment=\"prod\",job=~\"otel-collector|cadvisor|kubelet|kube-state-metrics|node-exporter\"}) or (absent(up{deployment_environment=\"prod\",job=\"otel-collector\"}) or absent(up{deployment_environment=\"prod\",job=\"cadvisor\"}) or absent(up{deployment_environment=\"prod\",job=\"kubelet\"}) or absent(up{deployment_environment=\"prod\",job=\"kube-state-metrics\"}) or absent(up{deployment_environment=\"prod\",job=\"node-exporter\"}))",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [0.5],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": ["B"]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "2m",
+          "annotations": {
+            "summary": "Monitoring target unreachable",
+            "description": "An expected monitoring target is down or its job has disappeared. Check test Prometheus targets; this does not prove the application is down.",
+            "__dashboardUid__": "bt-resources",
+            "__panelId__": "2"
+          },
+          "labels": {
+            "severity": "warning",
+            "scope": "observability-resource-test",
+            "cluster": "hozer-51"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "bt-node-pressure",
+          "title": "Node pressure active",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "max by (node,condition) (kube_node_status_condition{deployment_environment=\"prod\",node=\"hozer-51\",status=\"true\",condition=~\"MemoryPressure|DiskPressure|PIDPressure\"})",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [0.5],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": ["B"]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "2m",
+          "annotations": {
+            "summary": "Node pressure active",
+            "description": "Kubernetes reports sustained resource pressure on hozer-51. Inspect the named condition and node events.",
+            "__dashboardUid__": "bt-resources",
+            "__panelId__": "24"
+          },
+          "labels": {
+            "severity": "warning",
+            "scope": "observability-resource-test",
+            "cluster": "hozer-51"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "bt-node-disk-low",
+          "title": "Node disk space low",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "node_filesystem_avail_bytes{deployment_environment=\"prod\",node=\"hozer-51\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\",mountpoint!~\"/run.*\"} / (node_filesystem_size_bytes{deployment_environment=\"prod\",node=\"hozer-51\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\",mountpoint!~\"/run.*\"} > 0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [0.15],
+                      "type": "lt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": ["B"]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "10m",
+          "annotations": {
+            "summary": "Node disk space low",
+            "description": "Available filesystem space is below 15% for ten minutes. Inspect the mount point and disk growth before removing data.",
+            "__dashboardUid__": "bt-resources",
+            "__panelId__": "23"
+          },
+          "labels": {
+            "severity": "warning",
+            "scope": "observability-resource-test",
+            "cluster": "hozer-51"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "bt-backend-memory-high",
+          "title": "Production backend memory high",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "bt:container_memory_working_set_bytes{deployment_environment=\"prod\",namespace=\"bt\",pod=~\"bt-prod-app-backend-.*\",container=\"backend\"} / on (deployment_environment,namespace,pod,container) group_left() (bt:container_memory_limits{deployment_environment=\"prod\",namespace=\"bt\",pod=~\"bt-prod-app-backend-.*\",container=\"backend\"} > 0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [0.85],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": ["B"]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "10m",
+          "annotations": {
+            "summary": "Production backend memory high",
+            "description": "A production backend container is using more than 85% of its memory limit for ten minutes. Inspect memory trends, restarts, and request load.",
+            "__dashboardUid__": "bt-resources",
+            "__panelId__": "16"
+          },
+          "labels": {
+            "severity": "warning",
+            "scope": "observability-resource-test",
+            "cluster": "hozer-51"
+          },
+          "isPaused": false
+        },
+        {
+          "uid": "bt-graphql-slow",
+          "title": "Production GraphQL slow",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "(histogram_quantile(0.95, sum by (le) (rate(graphql_operation_duration_milliseconds_bucket{deployment_environment=\"prod\",service_name=\"backend\"}[5m]))) > bool 1000) * (sum(increase(graphql_operation_duration_milliseconds_count{deployment_environment=\"prod\",service_name=\"backend\"}[5m])) >= bool 100)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "B",
+              "queryType": "",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "B",
+                "datasource": {
+                  "type": "__expr__",
+                  "uid": "__expr__"
+                },
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [0.5],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "query": {
+                      "params": ["B"]
+                    },
+                    "reducer": {
+                      "params": [],
+                      "type": "last"
+                    },
+                    "type": "query"
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Error",
+          "for": "5m",
+          "annotations": {
+            "summary": "Production GraphQL slow",
+            "description": "Production backend GraphQL p95 exceeds 1000 ms with at least 100 operations in the rolling five-minute window, sustained for five minutes. Inspect slow operations and dependencies.",
+            "__dashboardUid__": "bt-resources",
+            "__panelId__": "7"
+          },
+          "labels": {
+            "severity": "warning",
+            "scope": "observability-resource-test",
+            "cluster": "hozer-51"
+          },
+          "isPaused": false
+        }
+      ]
+    }
+  ]
+}
