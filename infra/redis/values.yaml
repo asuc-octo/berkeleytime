@@ -10,6 +10,14 @@ redis:
   master:
     persistence:
       enabled: false
+    # Container limit must sit well above maxmemory: the RediSearch vector
+    # index, AOF rewrites and module overhead live outside the maxmemory
+    # budget. 192Mi (the Bitnami default) OOM-looped prod on 2026-12-03.
+    resources:
+      requests:
+        memory: 256Mi
+      limits:
+        memory: 512Mi
     configuration: |
       maxmemory 140mb
       maxmemory-policy volatile-lru
