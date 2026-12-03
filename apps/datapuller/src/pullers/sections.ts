@@ -103,8 +103,6 @@ const updateSections = async (config: Config, termSelector: TermSelector) => {
         totalInserted += insertedCount;
         totalSections += sections.length;
       });
-    } catch (error: any) {
-      log.error(`Error inserting batch: ${error.message}`);
     } finally {
       await session.endSession();
     }

@@ -3,6 +3,7 @@ import { Logger } from "tslog";
 import { IEnrollmentSingularItem } from "@repo/common/models";
 import { ClassSection, ClassesAPI } from "@repo/sis-api/classes";
 
+import { requireFields } from "../shared/errors";
 import { fetchPaginatedData } from "./api/sis-api";
 import { filterSection } from "./sections";
 
@@ -28,7 +29,7 @@ const formatEnrollmentSingular = (
   const courseNumber = input.class?.course?.catalogNumber?.formatted;
   const sectionNumber = input.number;
 
-  const essentialFields = {
+  requireFields("enrollment", {
     termId,
     year,
     semester,
@@ -37,14 +38,7 @@ const formatEnrollmentSingular = (
     subject,
     courseNumber,
     sectionNumber,
-  };
-
-  const missingField = Object.keys(essentialFields).find(
-    (key) => !essentialFields[key as keyof typeof essentialFields]
-  );
-
-  if (missingField)
-    throw new Error(`Missing essential section field: ${missingField[0]}`);
+  });
 
   const seatReservations = input.enrollmentStatus?.seatReservations ?? [];
   seatReservations.forEach((reservation) => {

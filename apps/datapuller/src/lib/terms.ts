@@ -3,6 +3,8 @@ import { Logger } from "tslog";
 import { ITermItem } from "@repo/common/models";
 import { Term, TermsAPI } from "@repo/sis-api/terms";
 
+import { classifyError, requireFields } from "../shared/errors";
+
 const formatTerm = (term: Term) => {
   const academicCareerCode = term.academicCareer?.code;
   const temporalPosition = term.temporalPosition as
@@ -16,7 +18,7 @@ const formatTerm = (term: Term) => {
   const beginDate = term.beginDate;
   const endDate = term.endDate;
 
-  const essentialFields = {
+  requireFields("term", {
     academicCareerCode,
     temporalPosition,
     id,
@@ -24,16 +26,7 @@ const formatTerm = (term: Term) => {
     academicYear,
     beginDate,
     endDate,
-  };
-
-  const missingField = Object.keys(essentialFields).find(
-    (key) => !essentialFields[key as keyof typeof essentialFields]
-  );
-
-  if (missingField) {
-    console.log(term);
-    throw new Error(`Missing essential section field: ${missingField[0]}`);
-  }
+  });
 
   const output: ITermItem = {
     academicCareerCode: academicCareerCode!,
@@ -109,42 +102,33 @@ export const getNearbyTerms = async (
   const terms: ITermItem[] = [];
 
   for (const temporalPosition of temporalPositions) {
-    try {
-      logger.trace(`Fetching "${temporalPosition}" terms...`);
+    logger.trace(`Fetching "${temporalPosition}" terms...`);
 
-      const response = await termsAPI.v2.getByTermsUsingGet(
-        { "temporal-position": temporalPosition },
+    const response = await termsAPI.v2.getByTermsUsingGet(
+      { "temporal-position": temporalPosition },
+      { headers }
+    );
+
+    // TODO: Filter out redundant terms
+    if (response.error) throw response.error;
+    const responseTerms = response.data.response.terms;
+    if (!responseTerms) continue;
+
+    terms.push(...responseTerms.map(formatTerm));
+
+    if (temporalPosition === "Next") {
+      // we need to fetch Summer and Fall terms at the same time (both begin enrollment during the Spring)
+      const secondResponse = await termsAPI.v2.getByTermsUsingGet(
+        {
+          "temporal-position": "Next",
+          "as-of-date": responseTerms[0].endDate,
+        },
         { headers }
       );
-
-      // TODO: Filter out redundant terms
-      const responseTerms = response.data.response.terms;
-      if (!responseTerms) continue;
-
-      terms.push(...responseTerms.map(formatTerm));
-
-      if (temporalPosition === "Next") {
-        // we need to fetch Summer and Fall terms at the same time (both begin enrollment during the Spring)
-        const secondResponse = await termsAPI.v2.getByTermsUsingGet(
-          {
-            "temporal-position": "Next",
-            "as-of-date": responseTerms[0].endDate,
-          },
-          { headers }
-        );
-        const secondResponseTerms = secondResponse.data.response.terms;
-        if (!secondResponseTerms) continue;
-        terms.push(...secondResponseTerms.map(formatTerm));
-      }
-    } catch (error: unknown) {
-      const parsedError = error as Error;
-
-      logger.error(`Unexpected error fetching term: "${parsedError}"`);
-      logger.error(`Error details: ${JSON.stringify(parsedError, null, 2)}`);
-
-      if (!parsedError.cause) continue;
-
-      logger.error(`Error cause: ${parsedError.cause}`);
+      if (secondResponse.error) throw secondResponse.error;
+      const secondResponseTerms = secondResponse.data.response.terms;
+      if (!secondResponseTerms) continue;
+      terms.push(...secondResponseTerms.map(formatTerm));
     }
   }
 
@@ -171,38 +155,30 @@ export const getAllTerms = async (
 
   logger.trace(`Fetching initial terms...`);
 
-  try {
-    const initialResponse = await termsAPI.v2.getByTermsUsingGet(
-      {
-        "temporal-position": "Next",
-      },
-      {
-        headers,
-      }
-    );
-
-    const initialTerms = initialResponse.data.response.terms;
-    if (!initialTerms) throw new Error("No initial terms found");
-
-    terms.push(...initialTerms.map(formatTerm));
-
-    // we need to fetch Summer and Fall terms at the same time (both begin enrollment during the Spring)
-    const secondResponse = await termsAPI.v2.getByTermsUsingGet(
-      { "temporal-position": "Next", "as-of-date": initialTerms[0].endDate },
-      { headers }
-    );
-    const secondInitialTerms = secondResponse.data.response.terms;
-    if (secondInitialTerms) {
-      terms.push(...secondInitialTerms.map(formatTerm));
+  const initialResponse = await termsAPI.v2.getByTermsUsingGet(
+    {
+      "temporal-position": "Next",
+    },
+    {
+      headers,
     }
-  } catch (error: unknown) {
-    const parsedError = error as Error;
+  );
 
-    logger.error(`Unexpected error fetching term: "${parsedError}"`);
-    logger.error(`Error details: ${JSON.stringify(parsedError, null, 2)}`);
-    logger.error(`Error cause: ${parsedError.cause}`);
+  if (initialResponse.error) throw initialResponse.error;
+  const initialTerms = initialResponse.data.response.terms;
+  if (!initialTerms) throw new Error("No initial terms found");
 
-    return terms;
+  terms.push(...initialTerms.map(formatTerm));
+
+  // we need to fetch Summer and Fall terms at the same time (both begin enrollment during the Spring)
+  const secondResponse = await termsAPI.v2.getByTermsUsingGet(
+    { "temporal-position": "Next", "as-of-date": initialTerms[0].endDate },
+    { headers }
+  );
+  if (secondResponse.error) throw secondResponse.error;
+  const secondInitialTerms = secondResponse.data.response.terms;
+  if (secondInitialTerms) {
+    terms.push(...secondInitialTerms.map(formatTerm));
   }
 
   logger.info(`Fetched ${terms.length} initial terms...`);
@@ -226,20 +202,17 @@ export const getAllTerms = async (
         }
       );
 
+      if (currentResponse.error) throw currentResponse.error;
       const currentTerms = currentResponse.data.response.terms;
-      if (!currentTerms) throw new Error("No terms found");
+      if (!currentTerms) break;
 
       const additionalTerms = currentTerms.map(formatTerm);
       terms.push(...additionalTerms);
       currentTerm = additionalTerms[0];
     } catch (error: unknown) {
-      const parsedError = error as Error;
-
-      logger.error(`Unexpected error fetching term: "${parsedError}"`);
-      logger.error(`Error details: ${JSON.stringify(parsedError, null, 2)}`);
-      logger.error(`Error cause: ${parsedError.cause}`);
-
-      break;
+      const failure = classifyError(error);
+      if (failure.httpStatus === 404) break;
+      throw failure;
     }
   }
 

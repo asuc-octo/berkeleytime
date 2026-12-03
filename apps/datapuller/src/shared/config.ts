@@ -1,12 +1,19 @@
 import dotenv from "dotenv";
 import { Logger } from "tslog";
 
+import { PullerError } from "./errors";
+
 // Safely get the environment variable in the process
 const env = (name: string): string => {
   const value = process.env[name];
 
   if (!value) {
-    throw new Error(`Missing: process.env['${name}'].`);
+    throw new PullerError(
+      `Missing: process.env['${name}'].`,
+      "configuration",
+      "MISSING_ENVIRONMENT_VARIABLE",
+      false
+    );
   }
 
   return value;

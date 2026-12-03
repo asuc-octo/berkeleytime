@@ -3,6 +3,7 @@ import { Logger } from "tslog";
 import { ICourseItem } from "@repo/common/models";
 import { Course, CoursesAPI } from "@repo/sis-api/courses";
 
+import { requireFields } from "../shared/errors";
 import { fetchPaginatedData } from "./api/sis-api";
 
 // Include relevant fields missing from the automically generated type
@@ -24,18 +25,11 @@ const formatCourse = (input: CombinedCourse) => {
   const number = input.catalogNumber;
   const subject = input.subjectArea?.code?.replaceAll(" ", "");
 
-  const essentialFields = {
+  requireFields("course", {
     courseId,
     number,
     subject,
-  };
-
-  const missingField = Object.keys(essentialFields).find(
-    (value) => !essentialFields[value as keyof typeof essentialFields]
-  );
-
-  if (missingField)
-    throw new Error(`Missing essential course field: ${missingField[0]}`);
+  });
 
   const output: ICourseItem = {
     courseId: courseId!,
