@@ -38,10 +38,12 @@ export type CatalogSearchIndex = FuzzySearch<ICatalogClassItem>;
 
 export const buildCatalogSearchIndex = async (
   data: ICatalogClassItem[],
-  formerNamesByCourseId: Map<string, string[]>
+  formerNamesByCourse: Map<string, string[]>
 ): Promise<CatalogSearchIndex> => {
   const indexedData = data.map((item) => {
-    const formerNames = formerNamesByCourseId.get(item.courseId);
+    const formerNames = formerNamesByCourse.get(
+      `${item.courseId} ${item.subject} ${item.courseNumber}`
+    );
     if (!formerNames?.length) return item;
 
     const formerNameVariants = formerNames.flatMap((name) => [
