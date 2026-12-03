@@ -26,7 +26,7 @@
                   "uid": "prometheus"
                 },
                 "editorMode": "code",
-                "expr": "(1 - up{deployment_environment=\"prod\",job=~\"production-collector|cadvisor|kubelet|kube-state-metrics|node-exporter\"}) or (absent(up{deployment_environment=\"prod\",job=\"production-collector\"}) or absent(up{deployment_environment=\"prod\",job=\"cadvisor\"}) or absent(up{deployment_environment=\"prod\",job=\"kubelet\"}) or absent(up{deployment_environment=\"prod\",job=\"kube-state-metrics\"}) or absent(up{deployment_environment=\"prod\",job=\"node-exporter\"}))",
+                "expr": "(1 - up{deployment_environment=\"prod\",job=~\"otel-collector|cadvisor|kubelet|kube-state-metrics|node-exporter\"}) or (absent(up{deployment_environment=\"prod\",job=\"otel-collector\"}) or absent(up{deployment_environment=\"prod\",job=\"cadvisor\"}) or absent(up{deployment_environment=\"prod\",job=\"kubelet\"}) or absent(up{deployment_environment=\"prod\",job=\"kube-state-metrics\"}) or absent(up{deployment_environment=\"prod\",job=\"node-exporter\"}))",
                 "instant": true,
                 "range": false,
                 "intervalMs": 1000,
