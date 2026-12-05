@@ -1,0 +1,446 @@
+{
+  "uid": "bt-workloads",
+  "title": "Berkeleytime Kubernetes workloads",
+  "tags": ["berkeleytime", "kubernetes", "workloads"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "description": "Kubernetes only. Local Compose has no Kubernetes data; no data is Unknown, not healthy or zero.",
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(kube_pod_info, environment)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(kube_pod_info{environment=~\"$environment\"}, namespace)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "workload",
+        "label": "Workload",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(kube_deployment_spec_replicas{namespace=~\"$namespace\",environment=~\"$environment\"}, deployment)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "pod",
+        "label": "Pod",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(kube_pod_info{namespace=~\"$namespace\",environment=~\"$environment\"}, pod)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(kube_pod_labels{namespace=~\"$namespace\",environment=~\"$environment\"}, label_app_kubernetes_io_name)",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "severity",
+        "label": "Severity",
+        "type": "custom",
+        "query": "debug,info,warn,error",
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Kubernetes only Pod phase, readiness and restarts",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "max by (namespace,pod,phase) (kube_pod_status_phase{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\",phase=\"Pending\"}) or max by (namespace,pod,phase) (kube_pod_status_phase{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\",phase=\"Failed\"}) or max by (namespace,pod,phase) (kube_pod_status_phase{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\",phase=\"Running\"})",
+          "format": "table",
+          "refId": "A",
+          "legendFormat": "Pod phase (1 = active phase)"
+        },
+        {
+          "expr": "max by (namespace,pod,condition) (kube_pod_status_ready{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\"})",
+          "format": "table",
+          "refId": "B",
+          "legendFormat": "Readiness condition (1 = true)"
+        },
+        {
+          "expr": "sum by (namespace,pod,container) (kube_pod_container_status_restarts_total{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\"})",
+          "format": "table",
+          "refId": "C",
+          "legendFormat": "Cumulative container restarts"
+        },
+        {
+          "expr": "max by (namespace,pod,container,reason) (kube_pod_container_status_waiting_reason{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\"})",
+          "format": "table",
+          "refId": "D",
+          "legendFormat": "Container waiting reason (1 = active)"
+        },
+        {
+          "expr": "max by (namespace,pod,container,reason) (kube_pod_container_status_terminated_reason{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\"})",
+          "format": "table",
+          "refId": "E",
+          "legendFormat": "Container termination reason (1 = reported)"
+        },
+        {
+          "expr": "max by (namespace,pod,label_app_kubernetes_io_name) (kube_pod_labels{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\",label_app_kubernetes_io_name=~\"$service\"})",
+          "format": "table",
+          "refId": "F",
+          "legendFormat": "Kubernetes app label present"
+        },
+        {
+          "expr": "(max by (namespace,pod,owner_name) (kube_pod_owner{namespace=~\"$namespace\",environment=~\"$environment\",owner_kind=\"ReplicaSet\"}) * on (namespace,owner_name) group_left (deployment) label_replace(label_replace(max by (namespace,replicaset,owner_name) (kube_replicaset_owner{namespace=~\"$namespace\",environment=~\"$environment\",owner_kind=\"Deployment\"}), \"deployment\", \"$1\", \"owner_name\", \"(.+)\"), \"owner_name\", \"$1\", \"replicaset\", \"(.+)\")) and on (namespace,deployment) (kube_deployment_spec_replicas{namespace=~\"$namespace\",environment=~\"$environment\",deployment=~\"$workload\"} >= 0)",
+          "format": "table",
+          "refId": "G",
+          "legendFormat": "Owning Deployment relation"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown / No data"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Pod phase (1 = active phase)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Readiness condition (1 = true)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cumulative container restarts"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Container waiting reason (1 = active)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Container termination reason (1 = reported)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #F"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kubernetes app label present"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #G"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Owning Deployment relation"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "description": "Question: Which pods are pending/failed, ready/unready, restarting, waiting, or recently terminated, and which service label owns them? Units: phase/readiness/reason state and cumulative restarts. Data source: Prometheus kube-state-metrics. Expected delay: 60–90 seconds. Next: inspect pod logs and cluster events. Restart count alone does not mean a crash. Local Compose has no Kubernetes data; no data is unknown."
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Kubernetes only — Restart increases (OOM evidence when reported)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (namespace,pod,container) (increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\"}[$__rate_interval]))",
+          "refId": "A",
+          "legendFormat": "Restarts during interval"
+        },
+        {
+          "expr": "max by (namespace,pod,container) (kube_pod_container_status_last_terminated_reason{namespace=~\"$namespace\",environment=~\"$environment\",pod=~\"$pod\",reason=\"OOMKilled\"})",
+          "refId": "B",
+          "legendFormat": "Last termination was OOMKilled (1 = yes)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Unknown / No data"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Restarts during interval"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Last termination was OOMKilled (1 = yes)"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "description": "Question: Are container restart counters increasing, and is last termination reported as OOMKilled? Units: restarts in range and boolean reason. Data source: Prometheus kube-state-metrics. Expected delay: 60–90 seconds. Next: correlate the restart with logs and resource history. A restart is not automatically a crash. Local Compose has no Kubernetes data; no data is unknown."
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Kubernetes only Job and CronJob state",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "max by (namespace,job_name) (kube_job_status_active{namespace=~\"$namespace\",environment=~\"$environment\"})",
+          "format": "table",
+          "refId": "A",
+          "legendFormat": "Active Job pods"
+        },
+        {
+          "expr": "max by (namespace,job_name) (kube_job_status_succeeded{namespace=~\"$namespace\",environment=~\"$environment\"})",
+          "format": "table",
+          "refId": "B",
+          "legendFormat": "Succeeded Job pods"
+        },
+        {
+          "expr": "max by (namespace,job_name) (kube_job_status_failed{namespace=~\"$namespace\",environment=~\"$environment\"})",
+          "format": "table",
+          "refId": "C",
+          "legendFormat": "Failed Job pods"
+        },
+        {
+          "expr": "max by (namespace,cronjob) (kube_cronjob_spec_suspend{namespace=~\"$namespace\",environment=~\"$environment\"})",
+          "format": "table",
+          "refId": "D",
+          "legendFormat": "CronJob suspended (1 = yes)"
+        },
+        {
+          "expr": "max by (namespace,cronjob) (kube_cronjob_next_schedule_time{namespace=~\"$namespace\",environment=~\"$environment\"})",
+          "format": "table",
+          "refId": "E",
+          "legendFormat": "CronJob next scheduled time (Unix seconds)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Unknown / No data"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #A"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Active Job pods"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #B"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Succeeded Job pods"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Failed Job pods"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "CronJob suspended (1 = yes)"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value #E"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "CronJob next scheduled time (Unix seconds)"
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 17
+      },
+      "description": "Question: Are batch jobs active, completed, failed, and are CronJobs suspended or overdue for their next schedule? Units: job counts / suspension state / Unix timestamp. Data source: Prometheus kube-state-metrics. Expected delay: 60–90 seconds. Next: inspect the Job pod logs and CronJob schedule. Completed Jobs are not treated as unhealthy long-running services. Local Compose has no Kubernetes data; no data is unknown."
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}
