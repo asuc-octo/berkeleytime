@@ -197,8 +197,6 @@ const updateGradeDistributions = async (
         totalInserted += insertedCount;
         totalGradeDistributions += gradeDistributions.length;
       });
-    } catch (error: any) {
-      log.error(`Error inserting batch: ${error.message}`);
     } finally {
       await session.endSession();
     }

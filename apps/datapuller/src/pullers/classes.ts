@@ -233,8 +233,6 @@ const updateClasses = async (
         totalDeleted += deletedCount;
         totalInserted += insertedCount;
       });
-    } catch (error: any) {
-      log.error(`Error inserting batch: ${error.message}`);
     } finally {
       await session.endSession();
     }

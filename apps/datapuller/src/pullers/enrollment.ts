@@ -14,6 +14,7 @@ import { updateCatalogEnrollment } from "../lib/catalog-denormalize";
 import { GRANULARITY, getEnrollmentSingulars } from "../lib/enrollment";
 import { computeActiveReservedMaxCount } from "../lib/enrollment-utils";
 import { Config } from "../shared/config";
+import { errorDetails } from "../shared/errors";
 
 // duration of time in seconds that can pass before being considered a data gap
 const DATAGAP_THRESHOLD = 4 * GRANULARITY;
@@ -587,7 +588,11 @@ const checkEnrollmentDrop = async (config: Config) => {
           `✓ Email sent to ${user.email} for ${history.subject} ${history.courseNumber}`
         );
       } catch (err) {
-        log.error(`✗ Failed to send email to ${user.email}:`, err);
+        log.error({
+          event: "enrollment.notification_failed",
+          userId: user._id,
+          ...errorDetails(err),
+        });
       }
     }
   }

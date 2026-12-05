@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 import { Config } from "./config";
+import { errorDetails } from "./errors";
 
 // Close the Mongoose default connection is the event of application termination
 process.on("SIGINT", async () => {
@@ -12,7 +13,6 @@ process.on("SIGINT", async () => {
 export default async (config: Config): Promise<mongoose.Mongoose> => {
   // Connect to MongoDB
   config.log.trace("Connecting to MongoDB...");
-  config.log.info("MongoDB URI:", config.mongoDB.uri);
   const connection = mongoose.connect(config.mongoDB.uri);
 
   // Log when the connection is established
@@ -22,7 +22,10 @@ export default async (config: Config): Promise<mongoose.Mongoose> => {
 
   // Log any errors during the connection
   mongoose.connection.on("error", (err) => {
-    config.log.error("MongoDB connection error:", err);
+    config.log.error({
+      event: "mongodb.connection_failed",
+      ...errorDetails(err),
+    });
   });
 
   // Log when the connection is disconnected

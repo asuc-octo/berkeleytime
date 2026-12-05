@@ -6,6 +6,7 @@ import {
 } from "@repo/common/models";
 
 import { Config } from "../shared/config";
+import { httpError } from "../shared/errors";
 import {
   type Group,
   type ParsedEnrollmentEvent,
@@ -71,7 +72,8 @@ function getTimezoneOffset(tzid: string | undefined, date: Date): number {
 async function fetchICal(): Promise<string> {
   const response = await fetch(ENROLLMENT_CALENDAR_URL);
   if (!response.ok) {
-    throw new Error(
+    throw httpError(
+      response.status,
       `Could not fetch enrollment calendar (${response.status} ${response.statusText})`
     );
   }

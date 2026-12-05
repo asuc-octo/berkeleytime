@@ -10,4 +10,14 @@ Before the `datapuller`, all data updates were done through a single script run 
 
 Thus, `datapuller` was born, modularizing each puller into a separate script and giving us more control and increasing the fault-tolerance of each script.
 
+## Failures and retries
+
+The datapuller classifies failures and retries recognized transient errors up to
+twice, waiting one second and then two seconds. Configuration and other
+non-retryable errors stop immediately. SIS page requests also retry transient
+failures before giving up on a page. Kubernetes job retries are disabled so the
+datapuller owns retry decisions.
+
+Run the tests with `npm run test --workspace=datapuller`.
+
 [^1]: Modifications to the initial proposal are not included in the document. However, the motivation remains relatively consistent.
