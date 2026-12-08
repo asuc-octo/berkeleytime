@@ -8,7 +8,7 @@ import {
 
 import Footer from "@/components/Footer";
 
-import asucSeal from "../assets/asuc-seal.png";
+import asucSeal from "../assets/asuc-seal.webp";
 import plus from "../assets/plus.svg";
 import styles from "./Organization.module.scss";
 
@@ -85,7 +85,7 @@ export default function Organization() {
             rel="noopener noreferrer"
           >
             <span className={styles.asucSeal}>
-              <img src={asucSeal} alt="ASUC" />
+              <img src={asucSeal} loading="lazy" decoding="async" alt="ASUC" />
             </span>
           </a>
           <a
@@ -114,6 +114,8 @@ export default function Organization() {
           >
             <img
               src="/images/mechanize-dark-mode.png"
+              loading="lazy"
+              decoding="async"
               alt="Mechanize"
               className={styles.mechanizeLogo}
             />

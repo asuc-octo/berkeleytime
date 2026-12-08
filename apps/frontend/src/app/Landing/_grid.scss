@@ -11,7 +11,8 @@
     rgb(255 255 255 / 0%) 97.88%
   );
   mask-image: url("./assets/grid-mask.png");
-  mask-size: 1510px 882px;
+  // Keep the mask's own aspect ratio so the grid cells stay square
+  mask-size: 1510px auto;
   mask-position: $mask-position;
   mask-repeat: no-repeat;
   pointer-events: none;
