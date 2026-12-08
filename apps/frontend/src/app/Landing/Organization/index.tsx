@@ -106,20 +106,6 @@ export default function Organization() {
           >
             <span className={styles.techFundLogo} />
           </a>
-          <a
-            href="https://berkeleytime.com/go/about-mechanize"
-            className={styles.sponsorLink}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <img
-              src="/images/mechanize-dark-mode.png"
-              loading="lazy"
-              decoding="async"
-              alt="Mechanize"
-              className={styles.mechanizeLogo}
-            />
-          </a>
         </div>
       </Flex>
       <div className={styles.footer}>
