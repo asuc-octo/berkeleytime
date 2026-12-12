@@ -5,6 +5,7 @@ import moment from "moment";
 
 import { ISchedule, IScheduleEvent } from "@/lib/api";
 import { Color } from "@/lib/generated/graphql";
+import { toSundayFirst } from "@/lib/scheduler/preferences";
 
 import { SectionColor } from "../../schedule";
 import styles from "./Calendar.module.scss";
@@ -28,13 +29,13 @@ export default function Calendar({
   const [last] = useState(() => moment(term.endDate));
 
   const [start] = useState(() => {
-    const current = first;
+    const current = moment(first);
     current.subtract(current.day(), "days");
     return current;
   });
 
   const [stop] = useState(() => {
-    const stop = last;
+    const stop = moment(last);
     stop.add(6 - stop.day(), "days");
     return stop;
   });
@@ -62,7 +63,8 @@ export default function Calendar({
           subject,
           number,
           active: currentSection?.section.sectionId === sectionId,
-          days: days ? [days[6], ...days.slice(0, 6)] : undefined,
+          // Stored days are Monday first; moment's day() is Sunday first
+          days: days ? toSundayFirst(days) : undefined,
           startTime: startTime ?? "",
           endTime: endTime ?? "",
           color,
@@ -108,7 +110,7 @@ export default function Calendar({
       subject: event.title,
       number: "",
       active: false,
-      days: event.days,
+      days: event.days ? toSundayFirst(event.days) : undefined,
       startTime: event.startTime,
       endTime: event.endTime,
       color: event.color ?? Color.Gray,
