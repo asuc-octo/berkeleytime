@@ -6,6 +6,8 @@ import {
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import Papa from "papaparse";
 
+import { PullerError } from "../../shared/errors";
+
 export class QueryExecutor {
   private database: string;
   private s3Output: string;
@@ -36,24 +38,20 @@ export class QueryExecutor {
    * @returns The query execution ID
    */
   private async initialize() {
-    try {
-      const command = new StartQueryExecutionCommand({
-        QueryString: this.query,
-        QueryExecutionContext: {
-          Database: this.database,
-        },
-        ResultConfiguration: {
-          OutputLocation: this.s3Output,
-        },
-        WorkGroup: this.workGroup,
-      });
+    const command = new StartQueryExecutionCommand({
+      QueryString: this.query,
+      QueryExecutionContext: {
+        Database: this.database,
+      },
+      ResultConfiguration: {
+        OutputLocation: this.s3Output,
+      },
+      WorkGroup: this.workGroup,
+    });
 
-      const response = await this.athenaClient.send(command);
+    const response = await this.athenaClient.send(command);
 
-      return response.QueryExecutionId;
-    } catch (error) {
-      console.error("Error starting query execution:", error);
-    }
+    return response.QueryExecutionId;
   }
 
   /**
@@ -62,33 +60,29 @@ export class QueryExecutor {
    * @returns The parsed data from the query
    */
   private async download<T>(queryId: string) {
-    try {
-      const parsedS3Output = new URL(this.s3Output);
+    const parsedS3Output = new URL(this.s3Output);
 
-      const bucket = parsedS3Output.host;
-      const path = parsedS3Output.pathname.replace(/^\//, "");
-      const objectKey = `${path}${queryId}.csv`;
+    const bucket = parsedS3Output.host;
+    const path = parsedS3Output.pathname.replace(/^\//, "");
+    const objectKey = `${path}${queryId}.csv`;
 
-      const command = new GetObjectCommand({
-        Bucket: bucket,
-        Key: objectKey,
-      });
+    const command = new GetObjectCommand({
+      Bucket: bucket,
+      Key: objectKey,
+    });
 
-      const response = await this.s3Client.send(command);
+    const response = await this.s3Client.send(command);
 
-      const body = await response.Body?.transformToString();
+    const body = await response.Body?.transformToString();
 
-      if (!body) throw new Error("No data received from S3");
+    if (!body) throw new Error("No data received from S3");
 
-      const parsedData = Papa.parse<T>(body, {
-        header: true,
-        skipEmptyLines: true,
-      });
+    const parsedData = Papa.parse<T>(body, {
+      header: true,
+      skipEmptyLines: true,
+    });
 
-      return parsedData.data;
-    } catch (error) {
-      console.error("Error downloading data:", error);
-    }
+    return parsedData.data;
   }
 
   // Run the Athena query and wait for the result
@@ -98,30 +92,30 @@ export class QueryExecutor {
 
     let queryStatus: string | undefined = undefined;
 
-    try {
-      // Wait for the query to finish
-      while (!queryStatus || ["QUEUED", "RUNNING"].includes(queryStatus)) {
-        const command = new GetQueryExecutionCommand({
-          QueryExecutionId: queryExecutionId,
-        });
+    // Wait for the query to finish
+    while (!queryStatus || ["QUEUED", "RUNNING"].includes(queryStatus)) {
+      const command = new GetQueryExecutionCommand({
+        QueryExecutionId: queryExecutionId,
+      });
 
-        const execution = await this.athenaClient.send(command);
+      const execution = await this.athenaClient.send(command);
 
-        queryStatus = execution.QueryExecution?.Status?.State;
+      queryStatus = execution.QueryExecution?.Status?.State;
 
-        if (queryStatus === "FAILED" || queryStatus === "CANCELLED") {
-          throw new Error(
-            `Athena query "${this.query}" failed or was cancelled: ${execution.QueryExecution?.Status?.StateChangeReason}`
-          );
-        }
-
-        // Query execution happens in the background, so we need to wait for the result
-        await new Promise((resolve) => setTimeout(resolve, 10000));
+      if (queryStatus === "FAILED" || queryStatus === "CANCELLED") {
+        const status = execution.QueryExecution?.Status;
+        throw new PullerError(
+          `Athena query failed or was cancelled: ${status?.StateChangeReason ?? queryStatus}`,
+          "upstream",
+          `ATHENA_QUERY_${queryStatus}`,
+          status?.AthenaError?.Retryable ?? false
+        );
       }
 
-      return await this.download<T>(queryExecutionId);
-    } catch (error) {
-      console.error("Error executing query:", error);
+      // Query execution happens in the background, so we need to wait for the result
+      await new Promise((resolve) => setTimeout(resolve, 10000));
     }
+
+    return this.download<T>(queryExecutionId);
   }
 }

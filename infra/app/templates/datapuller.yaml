@@ -21,6 +21,7 @@ spec:
         {{- include "bt-app.datapullerLabels" $root | nindent 8 }}
     spec:
       ttlSecondsAfterFinished: 172800
+      backoffLimit: 0
       template:
         metadata:
           labels:
@@ -42,7 +43,7 @@ spec:
                   ephemeral-storage: "512Mi"
                 limits:
                   ephemeral-storage: "2Gi"
-          restartPolicy: OnFailure
+          restartPolicy: Never
 {{ end }}
 
 ---

@@ -3,6 +3,7 @@ import { Logger } from "tslog";
 import { IClassItem } from "@repo/common/models";
 import { Class, ClassesAPI } from "@repo/sis-api/classes";
 
+import { requireFields } from "../shared/errors";
 import { fetchPaginatedData } from "./api/sis-api";
 
 // Include relevant fields missing from the automatically generated type
@@ -38,7 +39,7 @@ const formatClass = (input: CombinedClass) => {
   const semester = input.session?.term?.name?.split(" ")[1];
   const subject = input.course?.subjectArea?.code?.replaceAll(" ", "");
 
-  const essentialFields = {
+  requireFields("class", {
     courseId,
     termId,
     sessionId,
@@ -47,14 +48,7 @@ const formatClass = (input: CombinedClass) => {
     year,
     semester,
     subject,
-  };
-
-  const missingField = Object.keys(essentialFields).find(
-    (value) => !essentialFields[value as keyof typeof essentialFields]
-  );
-
-  if (missingField)
-    throw new Error(`Missing essential class field: ${missingField[0]}`);
+  });
 
   const output: IClassItem = {
     courseId: courseId!,

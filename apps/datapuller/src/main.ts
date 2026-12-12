@@ -15,6 +15,8 @@ import sectionsPuller from "./pullers/sections";
 import termsPuller from "./pullers/terms";
 import setup from "./shared";
 import { Config } from "./shared/config";
+import { PullerError, errorDetails } from "./shared/errors";
+import { MAX_ATTEMPTS, runWithRetries } from "./shared/retry";
 
 const cliArgs = {
   puller: {
@@ -54,10 +56,13 @@ const runPuller = async () => {
   try {
     const { values: args } = parseArgs({ options: cliArgs });
     puller = args.puller ?? "unknown";
-    if (!args.puller || !pullerMap[args.puller]) {
-      throw new Error(
+    if (!args.puller || !Object.hasOwn(pullerMap, args.puller)) {
+      throw new PullerError(
         "Please specify a valid puller argument: " +
-          Object.keys(pullerMap).join(", ")
+          Object.keys(pullerMap).join(", "),
+        "configuration",
+        "INVALID_PULLER",
+        false
       );
     }
     logger.info({ event: "run.started", puller });
@@ -65,7 +70,29 @@ const runPuller = async () => {
     const { config } = await setup(logger);
 
     stage = "execution";
-    await pullerMap[args.puller](config);
+    await runWithRetries(
+      (attempt) => {
+        logger.info({
+          event: "attempt.started",
+          puller,
+          attempt,
+          maxAttempts: MAX_ATTEMPTS,
+        });
+        return pullerMap[puller](config);
+      },
+      1000,
+      (failure, attempt, delayMs) => {
+        logger.error({
+          event: "attempt.failed",
+          puller,
+          attempt,
+          maxAttempts: MAX_ATTEMPTS,
+          ...errorDetails(failure),
+        });
+        if (delayMs)
+          logger.warn({ event: "run.retrying", puller, attempt, delayMs });
+      }
+    );
     logger.info({
       event: "run.completed",
       puller,
@@ -79,10 +106,10 @@ const runPuller = async () => {
       puller,
       stage,
       duration_ms: performance.now() - startedAt,
-      message: error instanceof Error ? error.message : String(error),
+      ...errorDetails(error),
     });
     process.exit(1);
   }
 };
 
-runPuller();
+void runPuller();

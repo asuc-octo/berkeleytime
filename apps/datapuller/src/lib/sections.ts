@@ -3,6 +3,7 @@ import { Logger } from "tslog";
 import { ISectionItem } from "@repo/common/models";
 import { ClassSection, ClassesAPI } from "@repo/sis-api/classes";
 
+import { requireFields } from "../shared/errors";
 import { fetchPaginatedData } from "./api/sis-api";
 
 export const filterSection = (input: ClassSection): boolean => {
@@ -25,7 +26,7 @@ const formatSection = (input: ClassSection) => {
   const semester = input.class?.session?.term?.name?.split(" ")[1];
   const year = input.class?.session?.term?.name?.split(" ")[0];
 
-  const essentialFields = {
+  requireFields("section", {
     courseId,
     sessionId,
     termId,
@@ -36,14 +37,7 @@ const formatSection = (input: ClassSection) => {
     courseNumber,
     year,
     semester,
-  };
-
-  const missingField = Object.keys(essentialFields).find(
-    (key) => !essentialFields[key as keyof typeof essentialFields]
-  );
-
-  if (missingField)
-    throw new Error(`Missing essential section field: ${missingField[0]}`);
+  });
 
   const output: ISectionItem = {
     courseId: courseId!,
